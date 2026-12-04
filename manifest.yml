@@ -1,0 +1,166 @@
+modules:
+  rovo:agent:
+    - key: trace-and-decide-agent
+      name: Trace & Decide
+      description: Decision log and IEC 62304 / ISO 14971 traceability for medical
+        software teams. Explains why things were decided, flags work that
+        contradicts a decision, and finds traceability gaps before an audit.
+      prompt: resource:agent-prompt;prompt.txt
+      conversationStarters:
+        - Why did we decide this?
+        - Does this issue contradict any decision?
+        - Show traceability gaps for this project
+        - Prepare the audit pack
+      actions:
+        - find-decisions
+        - check-contradictions
+        - trace-gaps
+        - audit-pack
+        - record-decision
+
+  action:
+    - key: find-decisions
+      name: Find decisions
+      function: findDecisionsFn
+      actionVerb: GET
+      description: Returns recorded decisions in force that are relevant to a
+        question, with date, author, rationale and source. Returns an empty list
+        when no decision was recorded.
+      inputs:
+        question:
+          title: Question
+          type: string
+          required: true
+          description: The user's question or topic, e.g. "why do we store readings on the
+            device".
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Optional Jira issue key from context to boost decisions linked to it.
+    - key: check-contradictions
+      name: Check contradictions
+      function: checkContradictionsFn
+      actionVerb: GET
+      description: Checks a Jira issue against the decisions in force and returns
+        possible contradictions with reasons. Read-only.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key to check, e.g. GT-16.
+    - key: trace-gaps
+      name: Traceability gaps
+      function: traceGapsFn
+      actionVerb: GET
+      description: Builds the requirement-risk-task-code-test matrix for a project and
+        returns the gaps.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project key, e.g. GT.
+    - key: audit-pack
+      name: Audit pack
+      function: auditPackFn
+      actionVerb: GET
+      description: Generates the audit pack (matrix, gaps, decision log,
+        contradictions) as Markdown for a project.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project key.
+    - key: record-decision
+      name: Record decision
+      function: recordDecisionFn
+      actionVerb: CREATE
+      description: Records a decision the user explicitly confirmed, linked to an
+        issue. Only call after the user has confirmed the exact wording.
+      inputs:
+        statement:
+          title: Decision
+          type: string
+          required: true
+          description: The decision text, ideally with "because ..." rationale.
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Issue the decision belongs to.
+        supersedes:
+          title: Supersedes
+          type: string
+          required: false
+          description: Decision id this one replaces, e.g. D-5.
+
+  trigger:
+    - key: jira-comment-trigger
+      function: onJiraComment
+      events:
+        - avi:jira:commented:issue
+    - key: confluence-page-trigger
+      function: onConfluencePage
+      events:
+        - avi:confluence:created:page
+        - avi:confluence:updated:page
+
+  webtrigger:
+    - key: bitbucket-push
+      function: onBitbucketPush
+
+  jira:projectPage:
+    - key: trace-and-decide-page
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Trace & Decide
+
+  function:
+    - key: findDecisionsFn
+      handler: index.findDecisions
+    - key: checkContradictionsFn
+      handler: index.checkContradictions
+    - key: traceGapsFn
+      handler: index.traceGaps
+    - key: auditPackFn
+      handler: index.auditPack
+    - key: recordDecisionFn
+      handler: index.recordDecision
+    - key: onJiraComment
+      handler: index.onJiraComment
+    - key: onConfluencePage
+      handler: index.onConfluencePage
+    - key: onBitbucketPush
+      handler: index.onBitbucketPush
+    - key: resolver
+      handler: index.resolver
+
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+  - key: agent-prompt
+    path: resource
+
+app:
+  runtime:
+    name: nodejs24.x
+  id: ari:cloud:ecosystem::app/0ba92e13-5658-4c36-9cff-a95cfe5f0aca
+  compatibility:
+    jira:
+      required: true
+    confluence:
+      required: false
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:confluence-content.all
+    - read:confluence-content.summary
+    - read:page:confluence
+    - storage:app

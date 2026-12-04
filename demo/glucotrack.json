@@ -1,0 +1,58 @@
+{
+  "project": { "key": "GT", "name": "GlucoTrack (demo, fictional)" },
+  "issues": [
+    { "key": "GT-1", "type": "Requirement", "summary": "Record glucose readings from the BLE meter", "links": [] },
+    { "key": "GT-2", "type": "Requirement", "summary": "Store glucose readings locally on the device for 30 days", "links": [{ "type": "mitigates", "key": "GT-20" }] },
+    { "key": "GT-3", "type": "Requirement", "summary": "Encrypt stored readings at rest", "links": [{ "type": "mitigates", "key": "GT-21" }] },
+    { "key": "GT-4", "type": "Requirement", "summary": "Alert the user when glucose is below 70 mg/dL", "links": [{ "type": "mitigates", "key": "GT-22" }] },
+    { "key": "GT-5", "type": "Requirement", "summary": "Display readings in mg/dL by default", "links": [] },
+    { "key": "GT-6", "type": "Requirement", "summary": "Export a PDF report for the clinician", "links": [] },
+
+    { "key": "GT-20", "type": "Risk", "summary": "Data loss when the phone is offline", "links": [] },
+    { "key": "GT-21", "type": "Risk", "summary": "Unauthorised access to health data on a lost phone", "links": [] },
+    { "key": "GT-22", "type": "Risk", "summary": "Missed hypoglycaemia alert", "links": [] },
+    { "key": "GT-23", "type": "Risk", "summary": "Wrong unit shown leads to a dosing error", "links": [] },
+
+    { "key": "GT-10", "type": "Task", "summary": "Implement BLE pairing and reading sync", "links": [{ "type": "implements", "key": "GT-1" }] },
+    { "key": "GT-11", "type": "Task", "summary": "Local SQLite store with 30-day retention", "links": [{ "type": "implements", "key": "GT-2" }] },
+    { "key": "GT-12", "type": "Task", "summary": "Encrypt the SQLite store with the device keychain", "links": [{ "type": "implements", "key": "GT-3" }] },
+    { "key": "GT-13", "type": "Task", "summary": "Low-glucose alert notification", "links": [{ "type": "implements", "key": "GT-4" }] },
+    { "key": "GT-14", "type": "Task", "summary": "Unit setting with mg/dL default", "links": [{ "type": "implements", "key": "GT-5" }] },
+    { "key": "GT-15", "type": "Task", "summary": "Clinician PDF export", "links": [{ "type": "implements", "key": "GT-6" }] },
+    { "key": "GT-16", "type": "Task", "summary": "Sync readings to cloud storage and keep them in the cloud instead of the device",
+      "description": "Move readings storage to the cloud backend so the device stays light.", "links": [] },
+    { "key": "GT-17", "type": "Task", "summary": "Store readings in plaintext cache for faster charts",
+      "description": "Keep a plaintext copy of stored readings to speed up chart rendering.", "links": [] },
+
+    { "key": "GT-30", "type": "Test", "summary": "BLE sync integration test", "links": [{ "type": "tests", "key": "GT-1" }] },
+    { "key": "GT-31", "type": "Test", "summary": "Retention purges readings older than 30 days", "links": [{ "type": "tests", "key": "GT-2" }] },
+    { "key": "GT-32", "type": "Test", "summary": "Store is unreadable without the keychain key", "links": [{ "type": "tests", "key": "GT-3" }] },
+    { "key": "GT-33", "type": "Test", "summary": "Alert fires at 69 mg/dL and not at 71", "links": [{ "type": "tests", "key": "GT-4" }] },
+    { "key": "GT-34", "type": "Test", "summary": "Default unit is mg/dL on first launch", "links": [{ "type": "tests", "key": "GT-5" }] }
+  ],
+  "commits": [
+    { "hash": "a1b2c3d4e5f6a7b8", "message": "GT-10 BLE pairing and sync" },
+    { "hash": "b2c3d4e5f6a7b8c9", "message": "GT-11 sqlite store with retention job" },
+    { "hash": "c3d4e5f6a7b8c9d0", "message": "GT-12 keychain-backed encryption" },
+    { "hash": "d4e5f6a7b8c9d0e1", "message": "GT-13 low glucose alert" },
+    { "hash": "e5f6a7b8c9d0e1f2", "message": "GT-14 unit setting" },
+    { "hash": "f6a7b8c9d0e1f2a3", "message": "hotfix chart rendering" }
+  ],
+  "decisionSources": [
+    { "sourceType": "confluence", "source": "Architecture / Data storage", "author": "Anna Levi", "date": "2026-10-12T09:00:00Z",
+      "text": "Decision: store glucose readings locally on the device, not in the cloud, because readings must be available offline (GT-2)." },
+    { "sourceType": "jira-comment", "source": "GT-3 comment", "issueKey": "GT-3", "author": "Omer Katz", "date": "2026-10-14T11:30:00Z",
+      "text": "We decided to encrypt stored readings with the device keychain because a lost phone must not expose health data." },
+    { "sourceType": "confluence", "source": "Architecture / Data storage", "author": "Anna Levi", "date": "2026-10-20T08:00:00Z",
+      "text": "Decision: keep readings for 30-day retention on the device so that storage stays small (GT-2)." },
+    { "sourceType": "bitbucket-pr", "source": "PR #7 low-glucose alert", "issueKey": "GT-4", "author": "Dana Rosen", "date": "2026-10-28T15:00:00Z",
+      "text": "Decision: the low-glucose threshold is 70 mg/dL, configurable only by the clinician (GT-4)." },
+    { "sourceType": "confluence", "source": "Product / Units", "author": "Anna Levi", "date": "2026-11-02T10:00:00Z",
+      "text": "Decision: show mg/dL by default because our launch market is the US (GT-5)." }
+  ],
+  "expected": {
+    "gaps": ["requirement-without-test:GT-6", "implementation-without-code:GT-6", "risk-without-control:GT-23", "commit-without-issue:f6a7b8c",
+             "task-without-requirement:GT-16", "task-without-requirement:GT-17"],
+    "contradictions": ["GT-16", "GT-17"]
+  }
+}

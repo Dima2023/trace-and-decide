@@ -1,0 +1,20 @@
+{
+  "name": "trace-and-decide",
+  "version": "0.1.0",
+  "description": "Rovo agent for regulated medical software teams: decision log + IEC 62304 traceability + ISO 14971 risk controls + audit pack",
+  "type": "module",
+  "main": "src/index.js",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "seed": "node demo/seed.mjs"
+  },
+  "dependencies": {
+    "@forge/api": "^6.0.0",
+    "@forge/kvs": "^1.0.0",
+    "@forge/react": "^11.0.0",
+    "@forge/bridge": "^5.0.0",
+    "@forge/resolver": "^1.6.0",
+    "react": "^18.2.0"
+  }
+}
